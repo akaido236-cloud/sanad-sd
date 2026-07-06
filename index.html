@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="تطبيق سَنَدْ - معاً ضد التنمر. منصة متكاملة للدعم النفسي والإبلاغ عن حالات التنمر.">
+    <title>سَنَدْ - معاً ضد التنمر</title>
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- Tailwind CSS (via CDN for static deployment) -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        primary: {
+                            50: '#f0f7ff',
+                            100: '#e0f0fe',
+                            500: '#3b82f6',
+                            600: '#2563eb', // Logo Blue
+                            700: '#1d4ed8',
+                            800: '#1e40af', // Deep Navy from Logo
+                            900: '#1e3a8a',
+                        },
+                        secondary: {
+                            400: '#fbbf24',
+                            500: '#f59e0b', // Logo Orange/Heart
+                            600: '#d97706',
+                        },
+                        dark: '#0f172a',
+                        light: '#f8fafc'
+                    },
+                    fontFamily: {
+                        cairo: ['Cairo', 'sans-serif'],
+                    },
+                    boxShadow: {
+                        'glass': '0 4px 30px rgba(0, 0, 0, 0.1)',
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="font-cairo bg-slate-50 text-slate-800 antialiased overflow-x-hidden selection:bg-primary-500 selection:text-white transition-colors duration-300">
+
+    <!-- Toast Notifications Container -->
+    <div id="toast-container" class="fixed top-5 left-1/2 -translate-x-1/2 z-[100] flex flex-col gap-3 w-full max-w-md px-4 pointer-events-none"></div>
+
+    <!-- Navigation -->
+    <nav class="fixed w-full z-50 bg-white/80 backdrop-blur-md border-b border-slate-200 transition-all duration-300" id="navbar">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-20">
+                <!-- Logo & Brand -->
+                <div class="flex items-center gap-3 cursor-pointer group" onclick="app.navigate('home')">
+                    <div class="w-12 h-12 relative flex items-center justify-center overflow-hidden rounded-xl bg-primary-50 group-hover:bg-primary-100 transition-colors">
+                        <!-- Placeholder for Logo - Instructed user to place the logo here -->
+                        <img src="https://ibb.co/5gWFW0Gz" alt="سند" class="w-10 h-10 object-contain" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
+                        <i data-lucide="shield-check" class="hidden text-primary-600 w-8 h-8 absolute"></i>
+                    </div>
+                    <div>
+                        <h1 class="text-2xl font-bold text-primary-900 tracking-tight">سَنَدْ</h1>
+                        <p class="text-xs text-slate-500 font-medium">معاً ضد التنمر</p>
+                    </div>
+                </div>
+
+                <!-- Desktop Menu -->
+                <div class="hidden md:flex items-center gap-8">
+                    <button onclick="app.navigate('home')" data-view="home" class="nav-link text-slate-600 hover:text-primary-600 font-semibold transition-colors">الرئيسية</button>
+                    <button onclick="app.navigate('contacts')" data-view="contacts" class="nav-link text-slate-600 hover:text-primary-600 font-semibold transition-colors">دليل البلاغات</button>
+                    <button onclick="app.navigate('therapy')" data-view="therapy" class="nav-link text-slate-600 hover:text-primary-600 font-semibold transition-colors">الدعم النفسي</button>
+                    <button onclick="app.navigate('resources')" data-view="resources" class="nav-link text-slate-600 hover:text-primary-600 font-semibold transition-colors">الموارد التعليمية</button>
+                    
+                    <div class="flex items-center gap-4 border-r border-slate-200 pr-6">
+                        <button onclick="app.toggleTheme()" class="text-slate-500 hover:text-primary-600 transition-colors p-2 rounded-full hover:bg-slate-100" aria-label="تبديل المظهر">
+                            <i data-lucide="moon" id="theme-icon" class="w-5 h-5"></i>
+                        </button>
+                        <button onclick="app.navigate('contacts')" class="btn-primary">
+                            <i data-lucide="phone-call" class="w-4 h-4 ml-2"></i>
+                            اطلب المساعدة الآن
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Mobile Menu Button -->
+                <div class="md:hidden flex items-center gap-4">
+                    <button onclick="app.toggleTheme()" class="text-slate-500 hover:text-primary-600 transition-colors p-2" aria-label="تبديل المظهر">
+                        <i data-lucide="moon" id="theme-icon-mobile" class="w-5 h-5"></i>
+                    </button>
+                    <button id="mobile-menu-btn" onclick="app.toggleMobileMenu()" class="text-slate-600 hover:text-primary-600 focus:outline-none p-2" aria-label="القائمة">
+                        <i data-lucide="menu" class="w-7 h-7"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Mobile Menu (Hidden by default) -->
+        <div id="mobile-menu" class="hidden md:hidden bg-white border-t border-slate-100 shadow-lg absolute w-full">
+            <div class="px-4 pt-2 pb-6 space-y-2">
+                <button onclick="app.navigate('home'); app.toggleMobileMenu()" class="block w-full text-right px-4 py-3 text-slate-700 hover:bg-primary-50 hover:text-primary-600 rounded-lg font-medium transition-colors">الرئيسية</button>
+                <button onclick="app.navigate('contacts'); app.toggleMobileMenu()" class="block w-full text-right px-4 py-3 text-slate-700 hover:bg-primary-50 hover:text-primary-600 rounded-lg font-medium transition-colors">دليل البلاغات</button>
+                <button onclick="app.navigate('therapy'); app.toggleMobileMenu()" class="block w-full text-right px-4 py-3 text-slate-700 hover:bg-primary-50 hover:text-primary-600 rounded-lg font-medium transition-colors">الدعم النفسي</button>
+                <button onclick="app.navigate('resources'); app.toggleMobileMenu()" class="block w-full text-right px-4 py-3 text-slate-700 hover:bg-primary-50 hover:text-primary-600 rounded-lg font-medium transition-colors">الموارد التعليمية</button>
+                <div class="pt-4 mt-2 border-t border-slate-100">
+                    <button onclick="app.navigate('contacts'); app.toggleMobileMenu()" class="w-full btn-primary flex justify-center items-center gap-2">
+                        <i data-lucide="phone-call" class="w-5 h-5"></i>
+                        اطلب المساعدة
+                    </button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content Area -->
+    <main class="pt-20 min-h-screen">
+        <!-- Loader -->
+        <div id="page-loader" class="fixed inset-0 bg-white/80 backdrop-blur-sm z-[60] flex items-center justify-center opacity-0 pointer-events-none transition-opacity duration-300">
+            <div class="flex flex-col items-center gap-4">
+                <div class="w-12 h-12 border-4 border-primary-100 border-t-primary-600 rounded-full animate-spin"></div>
+                <p class="text-primary-800 font-medium">جاري التحميل...</p>
+            </div>
+        </div>
+
+        <!-- Views Container -->
+        <div id="views-container" class="relative w-full">
+            <!-- View: Home -->
+            <section id="view-home" class="view hidden opacity-0 transition-opacity duration-500">
+                <!-- Hero Section -->
+                <div class="relative overflow-hidden bg-slate-900 text-white py-20 lg:py-32">
+                    <div class="absolute inset-0 opacity-20 bg-[url('https://www.transparenttextures.com/patterns/cubes.png')]"></div>
+                    <div class="absolute inset-0 bg-gradient-to-l from-primary-900/90 to-slate-900/90"></div>
+                    
+                    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+                        <div class="grid lg:grid-cols-2 gap-12 items-center">
+                            <div class="space-y-8 text-center lg:text-right">
+                                <div class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-primary-500/20 border border-primary-400/30 text-primary-300 text-sm font-semibold backdrop-blur-sm">
+                                    <span class="w-2 h-2 rounded-full bg-secondary-500 animate-pulse"></span>
+                                    مبادرة وطنية للحماية والدعم
+                                </div>
+                                <h2 class="text-4xl md:text-5xl lg:text-6xl font-bold leading-tight">
+                                    لست وحدك، <br>
+                                    <span class="text-secondary-400">سَنَدْ</span> يقف معك دائماً
+                                </h2>
+                                <p class="text-lg md:text-xl text-slate-300 max-w-2xl mx-auto lg:mx-0 leading-relaxed">
+                                    منصة متكاملة توفر لك الدعم النفسي والإرشاد القانوني للتعامل مع التنمر الإلكتروني والواقعي بسرية تامة واحترافية.
+                                </p>
+                                <div class="flex flex-col sm:flex-row gap-4 justify-center lg:justify-start">
+                                    <button onclick="app.navigate('contacts')" class="btn-primary text-lg px-8 py-4">
+                                        <i data-lucide="shield-alert" class="w-5 h-5 ml-2"></i>
+                                        الإبلاغ الفوري
+                                    </button>
+                                    <button onclick="app.navigate('therapy')" class="btn-secondary text-lg px-8 py-4 bg-white/10 hover:bg-white/20 border border-white/20 text-white backdrop-blur-sm rounded-xl transition-all">
+                                        <i data-lucide="heart-handshake" class="w-5 h-5 ml-2"></i>
+                                        تحدث مع مختص
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="hidden lg:block relative">
+                                <div class="absolute inset-0 bg-secondary-500/20 blur-3xl rounded-full w-3/4 h-3/4 mx-auto animate-pulse"></div>
+                                <!-- Decorative Illustration -->
+                                <div class="relative bg-white/10 backdrop-blur-lg border border-white/20 p-8 rounded-3xl shadow-2xl transform rotate-3 hover:rotate-0 transition-transform duration-500">
+                                    <img src="assets/logo/logo.png" alt="سند" class="w-48 h-48 mx-auto drop-shadow-2xl object-contain">
+                                    <div class="mt-8 space-y-4">
+                                        <div class="h-2 bg-white/20 rounded-full w-3/4 mx-auto"></div>
+                                        <div class="h-2 bg-white/20 rounded-full w-1/2 mx-auto"></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Statistics Section -->
+                <div class="py-12 bg-white border-b border-slate-100">
+                    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                        <div class="grid grid-cols-2 md:grid-cols-4 gap-8">
+                            <div class="text-center space-y-2">
+                                <div class="text-3xl font-bold text-primary-600">24/7</div>
+                                <div class="text-sm text-slate-500 font-medium">دعم متواصل</div>
+                            </div>
+                            <div class="text-center space-y-2">
+                                <div class="text-3xl font-bold text-primary-600">100%</div>
+                                <div class="text-sm text-slate-500 font-medium">سرية تامة</div>
+                            </div>
+                            <div class="text-center space-y-2">
+                                <div class="text-3xl font-bold text-primary-600">+50</div>
+                                <div class="text-sm text-slate-500 font-medium">أخصائي معتمد</div>
+                            </div>
+                            <div class="text-center space-y-2">
+                                <div class="text-3xl font-bold text-primary-600">سريع</div>
+                                <div class="text-sm text-slate-500 font-medium">استجابة فورية</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Features Section -->
+                <div class="py-20 bg-slate-50">
+                    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                        <div class="text-center max-w-3xl mx-auto mb-16">
+                            <h3 class="text-primary-600 font-bold mb-2">خدمات التطبيق</h3>
+                            <h2 class="text-3xl md:text-4xl font-bold text-slate-900 mb-4">كيف يمكن لسَنَدْ مساعدتك؟</h2>
+                            <p class="text-slate-600">نوفر بيئة آمنة ومتكاملة تجمع بين الدعم النفسي والتوجيه القانوني السليم.</p>
+                        </div>
+                        
+                        <div class="grid md:grid-cols-3 gap-8">
+                            <!-- Feature 1 -->
+                            <div class="feature-card bg-white p-8 rounded-3xl shadow-sm border border-slate-100 hover:shadow-xl hover:border-primary-100 transition-all duration-300 group cursor-pointer" onclick="app.navigate('therapy')">
+                                <div class="w-16 h-16 bg-purple-50 rounded-2xl flex items-center justify-center mb-6 group-hover:bg-purple-600 transition-colors">
+                                    <i data-lucide="brain" class="w-8 h-8 text-purple-600 group-hover:text-white transition-colors"></i>
+                                </div>
+                                <h4 class="text-xl font-bold text-slate-900 mb-3">الدعم النفسي الفوري</h4>
+                                <p class="text-slate-600 leading-relaxed mb-6">تواصل مع نخبة من الأخصائيين النفسيين بسرية تامة عبر جلسات نصية، صوتية، أو فيديو لتجاوز الآثار النفسية.</p>
+                                <span class="text-purple-600 font-bold text-sm flex items-center gap-1 group-hover:gap-2 transition-all">
+                                    ابدأ الجلسة الآن <i data-lucide="arrow-left" class="w-4 h-4"></i>
+                                </span>
+                            </div>
+
+                            <!-- Feature 2 -->
+                            <div class="feature-card bg-white p-8 rounded-3xl shadow-sm border border-slate-100 hover:shadow-xl hover:border-primary-100 transition-all duration-300 group cursor-pointer" onclick="app.navigate('contacts')">
+                                <div class="w-16 h-16 bg-emerald-50 rounded-2xl flex items-center justify-center mb-6 group-hover:bg-emerald-600 transition-colors">
+                                    <i data-lucide="shield" class="w-8 h-8 text-emerald-600 group-hover:text-white transition-colors"></i>
+                                </div>
+                                <h4 class="text-xl font-bold text-slate-900 mb-3">دليل البلاغات</h4>
+                                <p class="text-slate-600 leading-relaxed mb-6">وصول سريع لجميع الجهات الأمنية والمختصة بمكافحة الجرائم الإلكترونية مع إمكانية الاتصال المباشر.</p>
+                                <span class="text-emerald-600 font-bold text-sm flex items-center gap-1 group-hover:gap-2 transition-all">
+                                    استعرض الدليل <i data-lucide="arrow-left" class="w-4 h-4"></i>
+                                </span>
+                            </div>
+
+                            <!-- Feature 3 -->
+                            <div class="feature-card bg-white p-8 rounded-3xl shadow-sm border border-slate-100 hover:shadow-xl hover:border-primary-100 transition-all duration-300 group cursor-pointer" onclick="app.navigate('resources')">
+                                <div class="w-16 h-16 bg-blue-50 rounded-2xl flex items-center justify-center mb-6 group-hover:bg-blue-600 transition-colors">
+                                    <i data-lucide="book-open" class="w-8 h-8 text-blue-600 group-hover:text-white transition-colors"></i>
+                                </div>
+                                <h4 class="text-xl font-bold text-slate-900 mb-3">موارد توعوية</h4>
+                                <p class="text-slate-600 leading-relaxed mb-6">مكتبة شاملة تحتوي على مقالات، نصائح يومية، وطرق عملية للوقاية من التنمر وكيفية التعامل معه بذكاء.</p>
+                                <span class="text-blue-600 font-bold text-sm flex items-center gap-1 group-hover:gap-2 transition-all">
+                                    تصفح المكتبة <i data-lucide="arrow-left" class="w-4 h-4"></i>
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Security & Privacy -->
+                <div class="py-20 bg-white">
+                    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                        <div class="bg-primary-900 rounded-[3rem] p-8 md:p-16 text-white relative overflow-hidden shadow-2xl">
+                            <!-- Background Elements -->
+                            <div class="absolute top-0 right-0 w-64 h-64 bg-primary-800 rounded-full blur-3xl -translate-y-1/2 translate-x-1/2"></div>
+                            <div class="absolute bottom-0 left-0 w-64 h-64 bg-secondary-500/20 rounded-full blur-3xl translate-y-1/2 -translate-x-1/2"></div>
+                            
+                            <div class="relative z-10 grid md:grid-cols-2 gap-12 items-center">
+                                <div class="space-y-6">
+                                    <div class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/10 border border-white/20 text-sm font-semibold backdrop-blur-sm">
+                                        <i data-lucide="lock" class="w-4 h-4 text-secondary-400"></i>
+                                        أمان وخصوصية
+                                    </div>
+                                    <h2 class="text-3xl md:text-4xl font-bold">بياناتك وهويتك في أمان تام</h2>
+                                    <p class="text-slate-300 leading-relaxed text-lg">
+                                        نحن ندرك حساسية الموقف. لذلك، تم بناء "سَنَدْ" بأعلى معايير التشفير لضمان أن تبقى هويتك ومحادثاتك سرية ولا يمكن لأي طرف ثالث الاطلاع عليها.
+                                    </p>
+                                    <ul class="space-y-4 pt-4">
+                                        <li class="flex items-center gap-3">
+                                            <div class="w-8 h-8 rounded-full bg-primary-800 flex items-center justify-center">
+                                                <i data-lucide="check" class="w-4 h-4 text-secondary-400"></i>
+                                            </div>
+                                            <span class="text-slate-200">تشفير من الطرفين (End-to-End)</span>
+                                        </li>
+                                        <li class="flex items-center gap-3">
+                                            <div class="w-8 h-8 rounded-full bg-primary-800 flex items-center justify-center">
+                                                <i data-lucide="check" class="w-4 h-4 text-secondary-400"></i>
+                                            </div>
+                                            <span class="text-slate-200">خيار التحدث كمجهول (Anonymous)</span>
+                                        </li>
+                                        <li class="flex items-center gap-3">
+                                            <div class="w-8 h-8 rounded-full bg-primary-800 flex items-center justify-center">
+                                                <i data-lucide="check" class="w-4 h-4 text-secondary-400"></i>
+                                            </div>
+                                            <span class="text-slate-200">لا يتم تخزين سجلات المحادثات على خوادمنا</span>
+                                        </li>
+                                    </ul>
+                                </div>
+                                <div class="hidden md:flex justify-center">
+                                    <i data-lucide="shield-check" class="w-64 h-64 text-primary-800 drop-shadow-2xl transform rotate-12"></i>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- View: Contacts Directory -->
+            <section id="view-contacts" class="view hidden opacity-0 transition-opacity duration-500 py-12">
+                <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+                    <div class="text-center mb-12">
+                        <div class="inline-flex items-center justify-center w-16 h-16 rounded-full bg-primary-100 text-primary-600 mb-6">
+                            <i data-lucide="phone-call" class="w-8 h-8"></i>
+                        </div>
+                        <h2 class="text-3xl md:text-4xl font-bold text-slate-900 mb-4">دليل البلاغات والجهات المختصة</h2>
+                        <p class="text-slate-600 max-w-2xl mx-auto">قائمة محدثة بأرقام الطوارئ والجهات الرسمية المعنية بمكافحة الجرائم الإلكترونية والتنمر. يمكنك الاتصال بضغطة زر.</p>
+                    </div>
+
+                    <!-- Search and Filter -->
+                    <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200 mb-8 flex flex-col md:flex-row gap-4">
+                        <div class="relative flex-1">
+                            <i data-lucide="search" class="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 w-5 h-5"></i>
+                            <input type="text" id="contact-search" placeholder="ابحث عن جهة (مثال: الأمن العام، الجرائم الإلكترونية)..." class="w-full bg-slate-50 border border-slate-200 text-slate-900 rounded-xl pr-12 pl-4 py-3 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-all">
+                        </div>
+                        <select id="contact-filter" class="bg-slate-50 border border-slate-200 text-slate-900 rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-primary-500 min-w-[200px]">
+                            <option value="all">جميع الجهات</option>
+                            <option value="police">الجهات الأمنية</option>
+                            <option value="cyber">الجرائم الإلكترونية</option>
+                            <option value="social">الحماية الاجتماعية</option>
+                        </select>
+                    </div>
+
+                    <!-- Contacts Grid -->
+                    <div id="contacts-list" class="grid md:grid-cols-2 gap-6">
+                        <!-- Filled by JS -->
+                    </div>
+                </div>
+            </section>
+
+            <!-- View: Mental Therapy -->
+            <section id="view-therapy" class="view hidden opacity-0 transition-opacity duration-500 py-12">
+                <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                    <div class="text-center mb-12">
+                        <div class="inline-flex items-center justify-center w-16 h-16 rounded-full bg-purple-100 text-purple-600 mb-6">
+                            <i data-lucide="brain" class="w-8 h-8"></i>
+                        </div>
+                        <h2 class="text-3xl md:text-4xl font-bold text-slate-900 mb-4">منصة الدعم النفسي</h2>
+                        <p class="text-slate-600 max-w-2xl mx-auto">لا تدع الكلمات تكسرك. تحدث الآن مع أخصائيين معتمدين في بيئة آمنة وسرية تساعدك على استعادة قوتك.</p>
+                    </div>
+
+                    <div class="grid lg:grid-cols-3 gap-8 mb-16">
+                        <!-- Chat Option -->
+                        <div class="bg-white rounded-3xl p-8 border border-slate-200 shadow-sm text-center hover:shadow-xl hover:border-purple-200 transition-all">
+                            <div class="w-16 h-16 mx-auto bg-slate-50 rounded-2xl flex items-center justify-center mb-6">
+                                <i data-lucide="message-square" class="w-8 h-8 text-purple-600"></i>
+                            </div>
+                            <h3 class="text-xl font-bold text-slate-900 mb-2">محادثة نصية</h3>
+                            <p class="text-slate-600 text-sm mb-6">تحدث بهدوء وسرية عبر الشات الفوري مع أخصائي نفسي.</p>
+                            <button onclick="app.bookSession('text')" class="w-full bg-purple-50 text-purple-700 hover:bg-purple-600 hover:text-white font-bold py-3 rounded-xl transition-colors">بدء محادثة</button>
+                        </div>
+
+                        <!-- Audio Option -->
+                        <div class="bg-white rounded-3xl p-8 border border-purple-200 shadow-lg text-center transform lg:-translate-y-4 relative overflow-hidden">
+                            <div class="absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-purple-400 to-primary-500"></div>
+                            <div class="w-16 h-16 mx-auto bg-purple-50 rounded-2xl flex items-center justify-center mb-6">
+                                <i data-lucide="mic" class="w-8 h-8 text-purple-600"></i>
+                            </div>
+                            <h3 class="text-xl font-bold text-slate-900 mb-2">مكالمة صوتية</h3>
+                            <div class="inline-block bg-purple-100 text-purple-800 text-xs font-bold px-2 py-1 rounded-md mb-4">الأكثر طلباً</div>
+                            <p class="text-slate-600 text-sm mb-6">عبّر عن مشاعرك بصوتك واحصل على توجيه فوري.</p>
+                            <button onclick="app.bookSession('audio')" class="w-full bg-purple-600 text-white hover:bg-purple-700 font-bold py-3 rounded-xl transition-colors shadow-md shadow-purple-200">اتصال الآن</button>
+                        </div>
+
+                        <!-- Video Option -->
+                        <div class="bg-white rounded-3xl p-8 border border-slate-200 shadow-sm text-center hover:shadow-xl hover:border-purple-200 transition-all">
+                            <div class="w-16 h-16 mx-auto bg-slate-50 rounded-2xl flex items-center justify-center mb-6">
+                                <i data-lucide="video" class="w-8 h-8 text-purple-600"></i>
+                            </div>
+                            <h3 class="text-xl font-bold text-slate-900 mb-2">استشارة فيديو</h3>
+                            <p class="text-slate-600 text-sm mb-6">احجز موعداً لجلسة مرئية شاملة مع طبيب نفسي معتمد.</p>
+                            <button onclick="app.bookSession('video')" class="w-full bg-purple-50 text-purple-700 hover:bg-purple-600 hover:text-white font-bold py-3 rounded-xl transition-colors">حجز موعد</button>
+                        </div>
+                    </div>
+
+                    <!-- Tools Section -->
+                    <div class="bg-slate-900 rounded-[2.5rem] p-8 md:p-12 text-white">
+                        <div class="grid md:grid-cols-2 gap-12 items-center">
+                            <div>
+                                <h3 class="text-2xl font-bold mb-4">أدوات الاسترخاء الذاتي</h3>
+                                <p class="text-slate-400 mb-8">إذا كنت تشعر بالتوتر أو القلق الآن، جرب إحدى هذه الأدوات السريعة لاستعادة هدوئك.</p>
+                                <div class="space-y-4">
+                                    <button class="w-full flex items-center justify-between p-4 rounded-2xl bg-white/5 hover:bg-white/10 border border-white/10 transition-colors group" onclick="app.showToast('جاري تحضير تمرين التنفس العميق 4-7-8...', 'info')">
+                                        <div class="flex items-center gap-4">
+                                            <div class="w-10 h-10 rounded-full bg-teal-500/20 flex items-center justify-center text-teal-400">
+                                                <i data-lucide="wind" class="w-5 h-5"></i>
+                                            </div>
+                                            <div class="text-right">
+                                                <div class="font-bold">تمرين التنفس (4-7-8)</div>
+                                                <div class="text-xs text-slate-400">المدة: 3 دقائق</div>
+                                            </div>
+                                        </div>
+                                        <i data-lucide="play" class="w-5 h-5 text-slate-400 group-hover:text-white transition-colors"></i>
+                                    </button>
+                                    <button class="w-full flex items-center justify-between p-4 rounded-2xl bg-white/5 hover:bg-white/10 border border-white/10 transition-colors group" onclick="app.showToast('جاري تشغيل مقطع الاسترخاء والتأمل...', 'info')">
+                                        <div class="flex items-center gap-4">
+                                            <div class="w-10 h-10 rounded-full bg-secondary-500/20 flex items-center justify-center text-secondary-400">
+                                                <i data-lucide="headphones" class="w-5 h-5"></i>
+                                            </div>
+                                            <div class="text-right">
+                                                <div class="font-bold">موسيقى التأمل والاسترخاء</div>
+                                                <div class="text-xs text-slate-400">المدة: 10 دقائق</div>
+                                            </div>
+                                        </div>
+                                        <i data-lucide="play" class="w-5 h-5 text-slate-400 group-hover:text-white transition-colors"></i>
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="relative hidden md:block">
+                                <div class="absolute inset-0 bg-teal-500/20 blur-3xl rounded-full"></div>
+                                <img src="https://images.unsplash.com/photo-1544367567-0f2fcb009e0b?auto=format&fit=crop&q=80&w=800" alt="Meditation" class="relative rounded-2xl shadow-2xl grayscale hover:grayscale-0 transition-all duration-700">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- View: Resources (Placeholder for additional pages) -->
+            <section id="view-resources" class="view hidden opacity-0 transition-opacity duration-500 py-12">
+                <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                    <div class="text-center mb-12">
+                        <h2 class="text-3xl md:text-4xl font-bold text-slate-900 mb-4">المكتبة التوعوية</h2>
+                        <p class="text-slate-600 max-w-2xl mx-auto">مقالات وموارد تعليمية لمساعدتك في التعرف على أنواع التنمر وطرق الوقاية منه.</p>
+                    </div>
+                    
+                    <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-8" id="articles-list">
+                        <!-- Filled by JS -->
+                    </div>
+                </div>
+            </section>
+
+            <!-- View: About -->
+            <section id="view-about" class="view hidden opacity-0 transition-opacity duration-500 py-20">
+                <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+                    <div class="inline-flex items-center justify-center w-20 h-20 rounded-full bg-primary-100 text-primary-600 mb-8">
+                        <img src="assets/logo/logo.png" alt="سند" class="w-12 h-12 object-contain" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
+                        <i data-lucide="shield-check" class="hidden w-10 h-10"></i>
+                    </div>
+                    <h2 class="text-3xl md:text-4xl font-bold text-slate-900 mb-6">من نحن؟</h2>
+                    <div class="space-y-6 text-lg text-slate-600 leading-relaxed text-right md:text-center">
+                        <p>
+                            <strong>سَنَدْ</strong> ليست مجرد منصة رقمية، بل هي درع مجتمعي وُجد ليكون الصوت لمن لا صوت له، والملاذ الآمن لكل من يواجه التنمر بشتى أنواعه.
+                        </p>
+                        <p>
+                            نؤمن في سَنَدْ بأن الصحة النفسية حق للجميع، وأن مواجهة العنف اللفظي والجسدي والإلكتروني تتطلب تكاتفاً مجتمعياً، دعماً نفسياً متخصصاً، وإرشاداً قانونياً واضحاً.
+                        </p>
+                        <p>
+                            تأسست المنصة لتكون حلقة الوصل الموثوقة بين الضحية والجهات المعنية، مع توفير أقصى درجات السرية والاحترافية.
+                        </p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- View: FAQ -->
+            <section id="view-faq" class="view hidden opacity-0 transition-opacity duration-500 py-12">
+                <div class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
+                    <div class="text-center mb-12">
+                        <h2 class="text-3xl md:text-4xl font-bold text-slate-900 mb-4">الأسئلة الشائعة</h2>
+                        <p class="text-slate-600">إجابات على أهم الاستفسارات حول استخدام التطبيق والخدمات المقدمة.</p>
+                    </div>
+                    
+                    <div class="space-y-4">
+                        <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm">
+                            <h3 class="font-bold text-lg text-slate-900 mb-2">هل معلوماتي سرية عند الإبلاغ؟</h3>
+                            <p class="text-slate-600">نعم، جميع بياناتك ومحادثاتك مشفرة تماماً ولا يتم مشاركتها إلا مع الجهات الرسمية بناءً على طلبك وموافقتك.</p>
+                        </div>
+                        <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm">
+                            <h3 class="font-bold text-lg text-slate-900 mb-2">هل خدمات الدعم النفسي مجانية؟</h3>
+                            <p class="text-slate-600">نعم، نوفر الجلسات التوجيهية الأولى مجاناً كجزء من مبادرتنا المجتمعية، بالتعاون مع أخصائيين متطوعين ومؤسسات داعمة.</p>
+                        </div>
+                        <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm">
+                            <h3 class="font-bold text-lg text-slate-900 mb-2">كيف أتعامل مع التنمر الإلكتروني بشكل فوري؟</h3>
+                            <p class="text-slate-600">أولاً، لا ترد على المتنمر. ثانياً، قم بتصوير الشاشة (Screenshot) لتوثيق الإساءة. ثالثاً، استخدم دليل البلاغات في التطبيق للتواصل مع مكافحة الجرائم الإلكترونية.</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-slate-900 border-t border-slate-800 text-slate-400 py-12 mt-12">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="grid md:grid-cols-4 gap-8 mb-8">
+                <div class="col-span-1 md:col-span-2">
+                    <div class="flex items-center gap-3 mb-4">
+                        <img src="assets/logo/logo.png" alt="سند" class="w-8 h-8 object-contain brightness-0 invert opacity-80" onerror="this.style.display='none';">
+                        <h2 class="text-2xl font-bold text-white tracking-tight">سَنَدْ</h2>
+                    </div>
+                    <p class="mb-6 max-w-md">مبادرة مجتمعية تهدف إلى توفير بيئة آمنة وداعمة لضحايا التنمر، من خلال تقديم الدعم النفسي والإرشاد القانوني الفوري.</p>
+                    <div class="flex gap-4">
+                        <a href="#" class="w-10 h-10 rounded-full bg-slate-800 flex items-center justify-center hover:bg-primary-600 hover:text-white transition-colors"><i data-lucide="twitter" class="w-5 h-5"></i></a>
+                        <a href="#" class="w-10 h-10 rounded-full bg-slate-800 flex items-center justify-center hover:bg-primary-600 hover:text-white transition-colors"><i data-lucide="instagram" class="w-5 h-5"></i></a>
+                        <a href="#" class="w-10 h-10 rounded-full bg-slate-800 flex items-center justify-center hover:bg-primary-600 hover:text-white transition-colors"><i data-lucide="facebook" class="w-5 h-5"></i></a>
+                    </div>
+                </div>
+                
+                <div>
+                    <h3 class="text-white font-bold mb-4">روابط سريعة</h3>
+                    <ul class="space-y-3">
+                        <li><button onclick="app.navigate('home')" class="hover:text-white transition-colors">الرئيسية</button></li>
+                        <li><button onclick="app.navigate('contacts')" class="hover:text-white transition-colors">البلاغات</button></li>
+                        <li><button onclick="app.navigate('therapy')" class="hover:text-white transition-colors">الدعم النفسي</button></li>
+                        <li><button onclick="app.navigate('resources')" class="hover:text-white transition-colors">المقالات</button></li>
+                    </ul>
+                </div>
+                
+                <div>
+                    <h3 class="text-white font-bold mb-4">المعلومات القانونية</h3>
+                    <ul class="space-y-3">
+                        <li><button onclick="app.navigate('about')" class="hover:text-white transition-colors">من نحن</button></li>
+                        <li><button onclick="app.navigate('faq')" class="hover:text-white transition-colors">الأسئلة الشائعة</button></li>
+                        <li><button onclick="app.showToast('سيتم إضافة صفحة سياسة الخصوصية قريباً', 'info')" class="hover:text-white transition-colors">سياسة الخصوصية</button></li>
+                        <li><button onclick="app.showToast('سيتم إضافة شروط الاستخدام قريباً', 'info')" class="hover:text-white transition-colors">شروط الاستخدام</button></li>
+                    </ul>
+                </div>
+            </div>
+            
+            <div class="border-t border-slate-800 pt-8 flex flex-col md:flex-row justify-between items-center gap-4 text-sm">
+                <p>&copy; 2026 تطبيق سَنَدْ. جميع الحقوق محفوظة.</p>
+                <p class="flex items-center gap-1">صُنع بحب <i data-lucide="heart" class="w-4 h-4 text-red-500 fill-current"></i> من أجل مجتمع أفضل</p>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Core App Logic -->
+    <script src="script.js"></script>
+</body>
+</html>
+
